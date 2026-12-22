@@ -6,6 +6,14 @@ DC=docker compose
 # Environment file
 ENV_FILE=.env
 
+# Review's environment file
+REVIEW_ENV_FILE=.env.review
+
+# Second, isolated stack to test a branch under review (KDM-221): own containers, DB, redis and ports.
+# .env.review only overrides .env (worktree paths, host ports); the shell var wins over env files.
+REVIEW_PROJECT=koudmain-review
+REVIEW_DC=CONTAINER_PREFIX=$(REVIEW_PROJECT) $(DC) -p $(REVIEW_PROJECT) --env-file $(ENV_FILE) --env-file $(REVIEW_ENV_FILE)
+
 # Get local IP for Expo
 LOCAL_IP := $(shell ip route get 1.1.1.1 | sed -n 's/.*src \([0-9.]*\).*/\1/p')
 
@@ -42,6 +50,17 @@ help:
 	@echo "  ${GREEN}pull-all${RESET}               Update all repositories (git pull)"
 	@echo "  ${GREEN}main-all${RESET}               Switch all repositories to 'main' branch"
 	@echo "  ${GREEN}configure-pre-commit${RESET}   Install pre-commit hooks everywhere"
+	@echo ""
+	@echo "${BLUE}Review stack (worktrees + .env.review, see README):${RESET}"
+	@echo "  ${GREEN}review-backend${RESET}         Start backend + worker + DB + redis of the reviewed branch"
+	@echo "  ${GREEN}review-web${RESET}             Same + web frontend"
+	@echo "  ${GREEN}review-mobile${RESET}          Same + both mobile apps"
+	@echo "  ${GREEN}review-mobile-worker${RESET}   Same + mobile worker app"
+	@echo "  ${GREEN}review-mobile-employer${RESET} Same + mobile employer app"
+	@echo "  ${GREEN}review-migrate${RESET}         Run migrations on the review database"
+	@echo "  ${GREEN}review-seed${RESET}            Run seeders on the review database"
+	@echo "  ${GREEN}review-logs${RESET}            Follow logs of every review service"
+	@echo "  ${GREEN}review-down${RESET}            Stop the review stack (its DB is kept)"
 	@echo ""
 	@echo "${BLUE}Logs (Specific):${RESET}"
 	@echo "  ${YELLOW}logs-backend, logs-web, logs-mobile, logs-db, logs-redis...${RESET}"
@@ -145,6 +164,45 @@ configure-pre-commit:
 		fi \
 	done < $(ENV_FILE)
 
+# --- Review stack ---
+
+# backend depends_on worker, db and redis: they start with it
+review-backend:
+	$(REVIEW_DC) up -d --build -V backend
+
+review-web:
+	$(REVIEW_DC) up -d --build -V frontend
+
+review-mobile:
+	$(REVIEW_DC) up -d --build -V mobile-employer mobile-worker
+
+review-mobile-worker:
+	$(REVIEW_DC) up -d --build -V mobile-worker
+
+review-mobile-employer:
+	$(REVIEW_DC) up -d --build -V mobile-employer
+
+# Use these, not the backend's npm db:* scripts: those target the main stack's koudmain-backend container
+review-migrate:
+	$(REVIEW_DC) exec backend npx sequelize-cli db:migrate
+
+review-seed:
+	$(REVIEW_DC) exec backend npx sequelize-cli db:seed:all
+
+review-logs:
+	$(REVIEW_DC) logs -f
+
+review-logs-mobile-employer:
+	$(REVIEW_DC) logs -f mobile-employer
+
+review-logs-mobile-worker:
+	$(REVIEW_DC) logs -f mobile-worker
+
+review-down:
+	$(REVIEW_DC) down
+
+
+
 # --- Database Management ---
 
 db-reset:
@@ -157,4 +215,4 @@ db-reset:
 		echo "${BLUE}Operation cancelled.${RESET}"; \
 	fi
 
-.PHONY: help all up down build logs backend web mobile db_test logs-db logs-redis pull-all main-all db-reset
+.PHONY: help all up down build logs backend web mobile db_test logs-db logs-redis pull-all main-all db-reset review-backend review-web review-mobile review-mobile-worker review-mobile-employer review-migrate review-seed review-logs review-logs-mobile-employer review-logs-mobile-worker review-down
