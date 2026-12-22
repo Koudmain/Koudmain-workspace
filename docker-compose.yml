@@ -38,6 +38,10 @@ services:
     volumes:
       - ${MOBILE_PATH_FOLDER}:${WORKDIR_MOBILE_PATH_FOLDER}
       - ${WORKDIR_MOBILE_PATH_FOLDER}/node_modules
+      # Keep the image's workspace links (@koudmain/ui): a fresh worktree has none on the host
+      - ${WORKDIR_MOBILE_PATH_FOLDER}/apps/employer-app/node_modules
+      - ${WORKDIR_MOBILE_PATH_FOLDER}/apps/worker-app/node_modules
+      - ${WORKDIR_MOBILE_PATH_FOLDER}/packages/koudmain-ui/node_modules
       - ~/.expo:/root/.expo
     depends_on:
       - backend
@@ -66,6 +70,10 @@ services:
     volumes:
       - ${MOBILE_PATH_FOLDER}:${WORKDIR_MOBILE_PATH_FOLDER}
       - ${WORKDIR_MOBILE_PATH_FOLDER}/node_modules
+      # Keep the image's workspace links (@koudmain/ui): a fresh worktree has none on the host
+      - ${WORKDIR_MOBILE_PATH_FOLDER}/apps/employer-app/node_modules
+      - ${WORKDIR_MOBILE_PATH_FOLDER}/apps/worker-app/node_modules
+      - ${WORKDIR_MOBILE_PATH_FOLDER}/packages/koudmain-ui/node_modules
       - ~/.expo:/root/.expo
     depends_on:
       - backend
