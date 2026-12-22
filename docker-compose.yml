@@ -4,10 +4,10 @@ services:
     build:
       context: ${WEB_PATH_FOLDER}
       target: development
-    container_name: koudmain-frontend
+    container_name: ${CONTAINER_PREFIX:-koudmain}-frontend
     env_file: .env
     ports:
-      - 8080:8080
+      - ${WEB_PORT:-8080}:8080
     volumes:
       - ${WEB_PATH_FOLDER}:${WORKDIR_WEB_PATH_FOLDER}
       - ${WORKDIR_WEB_PATH_FOLDER}/node_modules
@@ -21,7 +21,7 @@ services:
       target: development-employer
       args:
         REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-}
-    container_name: koudmain-mobile-employer
+    container_name: ${CONTAINER_PREFIX:-koudmain}-mobile-employer
     env_file: .env
     environment:
       REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-}
@@ -44,7 +44,7 @@ services:
       target: development-worker
       args:
         REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-}
-    container_name: koudmain-mobile-worker
+    container_name: ${CONTAINER_PREFIX:-koudmain}-mobile-worker
     env_file: .env
     environment:
       REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-}
@@ -65,12 +65,12 @@ services:
     build:
       context: ${BACKEND_PATH_FOLDER}
       target: development
-    container_name: koudmain-backend
+    container_name: ${CONTAINER_PREFIX:-koudmain}-backend
     env_file: .env
     environment:
       NODE_ENV: development
     ports:
-      - 3000:3000
+      - ${BACKEND_PORT:-3000}:3000
     volumes:
       - ${BACKEND_PATH_FOLDER}:${WORKDIR_BACKEND_PATH_FOLDER}
       - ${WORKDIR_BACKEND_PATH_FOLDER}/node_modules
@@ -85,10 +85,10 @@ services:
     build:
       context: ${WORKER_PATH_FOLDER}
       target: development
-    container_name: koudmain-worker
+    container_name: ${CONTAINER_PREFIX:-koudmain}-worker
     env_file: .env
     ports:
-      - 4000:4000
+      - ${WORKER_PORT:-4000}:4000
     volumes:
       - ${WORKER_PATH_FOLDER}:${WORKDIR_WORKER_PATH_FOLDER}
       - ${WORKDIR_WORKER_PATH_FOLDER}/tmp
@@ -99,13 +99,13 @@ services:
   # Koudmain postgresql database
   db:
     image: postgis/postgis:16-3.5-alpine
-    container_name: koudmain-db
+    container_name: ${CONTAINER_PREFIX:-koudmain}-db
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - 5432:5432
+      - ${DB_HOST_PORT:-5432}:5432
     volumes:
       - koudmain-db:/var/lib/postgresql/data
     healthcheck:
@@ -117,11 +117,11 @@ services:
   # Koudmain redis cache
   redis:
     image: redis:7-alpine
-    container_name: koudmain-redis
+    container_name: ${CONTAINER_PREFIX:-koudmain}-redis
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD:-redis_password}
     ports:
-      - 6379:6379
+      - ${REDIS_HOST_PORT:-6379}:6379
     volumes:
       - koudmain-redis:/data
     healthcheck:
@@ -133,7 +133,7 @@ services:
 
   db-test:
     image: postgis/postgis:16-3.5-alpine
-    container_name: koudmain-db-test
+    container_name: ${CONTAINER_PREFIX:-koudmain}-db-test
     environment:
       POSTGRES_USER: ${DB_TEST_USER}
       POSTGRES_PASSWORD: ${DB_TEST_PASSWORD}
