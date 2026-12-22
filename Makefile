@@ -59,6 +59,7 @@ help:
 	@echo "  ${GREEN}review-mobile-employer${RESET} Same + mobile employer app"
 	@echo "  ${GREEN}review-migrate${RESET}         Run migrations on the review database"
 	@echo "  ${GREEN}review-seed${RESET}            Run seeders on the review database"
+	@echo "  ${GREEN}review-test${RESET}            Run backend unit + e2e tests (starts db-test)"
 	@echo "  ${GREEN}review-logs${RESET}            Follow logs of every review service"
 	@echo "  ${GREEN}review-down${RESET}            Stop the review stack (its DB is kept)"
 	@echo ""
@@ -189,6 +190,14 @@ review-migrate:
 review-seed:
 	$(REVIEW_DC) exec backend npx sequelize-cli db:seed:all
 
+# Same steps as the CI: unit tests, then e2e tests on a migrated + seeded db-test
+review-test:
+	$(REVIEW_DC) up -d --wait db-test
+	$(REVIEW_DC) exec backend npx sequelize-cli db:migrate --env test
+	$(REVIEW_DC) exec backend npx sequelize-cli db:seed:all --env test
+	$(REVIEW_DC) exec backend npx jest --config ./test/jest.unit.js
+	$(REVIEW_DC) exec backend npx jest --config ./test/jest-e2e.json
+
 review-logs:
 	$(REVIEW_DC) logs -f
 
@@ -215,4 +224,4 @@ db-reset:
 		echo "${BLUE}Operation cancelled.${RESET}"; \
 	fi
 
-.PHONY: help all up down build logs backend web mobile db_test logs-db logs-redis pull-all main-all db-reset review-backend review-web review-mobile review-mobile-worker review-mobile-employer review-migrate review-seed review-logs review-logs-mobile-employer review-logs-mobile-worker review-down
+.PHONY: help all up down build logs backend web mobile db_test logs-db logs-redis pull-all main-all db-reset review-backend review-web review-mobile review-mobile-worker review-mobile-employer review-migrate review-seed review-test review-logs review-logs-mobile-employer review-logs-mobile-worker review-down
