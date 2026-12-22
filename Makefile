@@ -106,7 +106,7 @@ logs-redis:
 	$(DC) logs -f redis
 
 logs-test-db:
-	$(DC) logs -f db_test
+	$(DC) logs -f db-test
 
 # --- Specific Commands ---
 
