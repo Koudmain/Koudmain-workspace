@@ -26,10 +26,15 @@ services:
     environment:
       REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-}
       EXPO_PUBLIC_REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-}
+      # Ports the app calls on the host: follow the backend/worker host ports (KDM-222)
+      EXPO_PUBLIC_BACKEND_PORT: ${BACKEND_PORT:-3000}
+      EXPO_PUBLIC_WORKER_PORT: ${WORKER_PORT:-4000}
+    # Same as the Dockerfile CMD, with a configurable port: Expo announces it to the phone, so host and container ports must match
+    command: pnpm --filter @koudmain/employer start -- --lan --go --port ${MOBILE_EMPLOYER_PORT:-8082}
     stdin_open: true
     tty: true
     ports:
-      - 8082:8082
+      - ${MOBILE_EMPLOYER_PORT:-8082}:${MOBILE_EMPLOYER_PORT:-8082}
     volumes:
       - ${MOBILE_PATH_FOLDER}:${WORKDIR_MOBILE_PATH_FOLDER}
       - ${WORKDIR_MOBILE_PATH_FOLDER}/node_modules
@@ -49,10 +54,15 @@ services:
     environment:
       REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-}
       EXPO_PUBLIC_REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-}
+      # Ports the app calls on the host: follow the backend/worker host ports (KDM-222)
+      EXPO_PUBLIC_BACKEND_PORT: ${BACKEND_PORT:-3000}
+      EXPO_PUBLIC_WORKER_PORT: ${WORKER_PORT:-4000}
+    # Same as the Dockerfile CMD, with a configurable port: Expo announces it to the phone, so host and container ports must match
+    command: pnpm --filter @koudmain/worker start -- --lan --go --port ${MOBILE_WORKER_PORT:-8083}
     stdin_open: true
     tty: true
     ports:
-      - 8083:8083
+      - ${MOBILE_WORKER_PORT:-8083}:${MOBILE_WORKER_PORT:-8083}
     volumes:
       - ${MOBILE_PATH_FOLDER}:${WORKDIR_MOBILE_PATH_FOLDER}
       - ${WORKDIR_MOBILE_PATH_FOLDER}/node_modules
