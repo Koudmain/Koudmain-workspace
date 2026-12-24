@@ -52,6 +52,7 @@ help:
 	@echo "  ${GREEN}configure-pre-commit${RESET}   Install pre-commit hooks everywhere"
 	@echo ""
 	@echo "${BLUE}Review stack (worktrees + .env.review, see README):${RESET}"
+	@echo "  ${GREEN}review-sync${RESET}            Put the review worktrees on the latest commit of their branch"
 	@echo "  ${GREEN}review-backend${RESET}         Start backend + worker + DB + redis of the reviewed branch"
 	@echo "  ${GREEN}review-web${RESET}             Same + web frontend"
 	@echo "  ${GREEN}review-mobile${RESET}          Same + both mobile apps"
@@ -167,20 +168,24 @@ configure-pre-commit:
 
 # --- Review stack ---
 
+# Every review-* start syncs the worktrees first (branches set in .env.review)
+review-sync:
+	@./scripts/review-sync.sh $(ENV_FILE) $(REVIEW_ENV_FILE)
+
 # backend depends_on worker, db and redis: they start with it
-review-backend:
+review-backend: review-sync
 	$(REVIEW_DC) up -d --build -V backend
 
-review-web:
+review-web: review-sync
 	$(REVIEW_DC) up -d --build -V frontend
 
-review-mobile:
+review-mobile: review-sync
 	$(REVIEW_DC) up -d --build -V mobile-employer mobile-worker
 
-review-mobile-worker:
+review-mobile-worker: review-sync
 	$(REVIEW_DC) up -d --build -V mobile-worker
 
-review-mobile-employer:
+review-mobile-employer: review-sync
 	$(REVIEW_DC) up -d --build -V mobile-employer
 
 # Use these, not the backend's npm db:* scripts: those target the main stack's koudmain-backend container
@@ -224,4 +229,4 @@ db-reset:
 		echo "${BLUE}Operation cancelled.${RESET}"; \
 	fi
 
-.PHONY: help all up down build logs backend web mobile db_test logs-db logs-redis pull-all main-all db-reset review-backend review-web review-mobile review-mobile-worker review-mobile-employer review-migrate review-seed review-test review-logs review-logs-mobile-employer review-logs-mobile-worker review-down
+.PHONY: help all up down build logs backend web mobile db_test logs-db logs-redis pull-all main-all db-reset review-backend review-web review-mobile review-mobile-worker review-mobile-employer review-sync review-migrate review-seed review-test review-logs review-logs-mobile-employer review-logs-mobile-worker review-down
