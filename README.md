@@ -50,26 +50,27 @@ L'utilisation de ces commandes est fortement recommandée pour garantir que les 
 
 Une deuxième stack Docker, `koudmain-review`, tourne à côté de la stack habituelle. Elle a ses propres conteneurs (`koudmain-review-*`), sa propre DB, son propre Redis et ses propres ports. Ta stack, tes branches et ta DB ne bougent pas.
 
-### 1. Récupérer les branches de la PR dans des worktrees
+### 1. Configurer la stack de review
 
-Un worktree est un deuxième dossier du même repo, sur une autre branche. Pour chaque repo touché par la PR :
-
-```bash
-git -C ../Koudmain-backend fetch
-git -C ../Koudmain-backend worktree add --detach ../review/Koudmain-backend origin/<branche-de-la-PR>
-```
-
-Pour un repo que la PR ne touche pas, crée un worktree de `main` (`origin/main`) ou laisse son chemin pointer vers ton dossier habituel.
-
-### 2. Configurer la stack de review (une seule fois)
+La première fois :
 
 ```bash
 cp .env.review.example .env.review
 ```
 
-Ce fichier contient les chemins des worktrees et les ports de la stack de review. Il est chargé **après** `.env` : il ne remplace que ces valeurs, les secrets restent dans `.env`.
+Ce fichier contient les chemins des worktrees, les branches à reviewer et les ports de la stack de review. Il est chargé **après** `.env` : il ne remplace que ces valeurs, les secrets restent dans `.env`.
 
-### 3. Lancer
+Pour chaque review, mets dans `.env.review` la branche de la PR de chaque repo qu'elle touche (`BACKEND_REVIEW_BRANCH`, `WORKER_REVIEW_BRANCH`, `MOBILE_REVIEW_BRANCH`, `WEB_REVIEW_BRANCH`). Un repo laissé vide ou absent prend `main`.
+
+Un worktree est un deuxième dossier du même repo, sur une autre branche. Chaque `make review-*` qui démarre la stack lance d'abord `make review-sync`, qui :
+- crée le worktree (`../review/<repo>`) depuis ton dossier habituel s'il n'existe pas encore ;
+- fait un `git fetch` et met le worktree sur le dernier commit de sa branche (`origin/<branche>`, HEAD détaché).
+
+Tous les worktrees configurés sont synchronisés, quelle que soit la commande `make review-*` lancée : relance `make review-migrate` si la PR backend ajoute des migrations.
+Un repo dont le chemin dans `.env.review` pointe vers ton dossier habituel n'est jamais synchronisé.
+Les changements locaux non commités d'un worktree sont gardés s'ils ne gênent pas le checkout. Sinon le checkout échoue et la stack ne démarre pas. Si l'ancien commit du worktree n'est plus sur aucune branche distante (commit fait dans le worktree, ou PR rebasée), la synchronisation affiche son SHA et la commande pour le récupérer.
+
+### 2. Lancer
 
 | Commande | Ce qui démarre |
 | --- | --- |
@@ -81,7 +82,7 @@ La DB de review est vide au premier lancement : `make review-migrate` puis `make
 Utilise ces deux commandes et **pas** `npm run db:migrate` / `npm run db:seed` du backend : les scripts npm visent le conteneur `koudmain-backend` de ta stack habituelle.
 
 Ports par défaut (voir `.env.review`) : API `3100`, worker `4100`, DB `15432`, Redis `6380`, web `8180`, Expo employeur `8182`, Expo worker `8183`.
-Les apps mobiles de review appellent l'API sur le port de review uniquement si la branche mobile testée contient KDM-222. Sinon elles appellent ta stack habituelle sur le port 3000.
+Les apps mobiles de review ne marchent que si la branche mobile testée contient KDM-222 (ports configurables et `EXPO_PORT` lu par le `Dockerfile`). Sinon Metro écoute sur le port habituel (8082 / 8083), que la stack de review ne publie pas, et le téléphone peut ouvrir l'app de ta stack habituelle : fais rebaser la branche sur `main`.
 
 `make review-logs` suit les logs de tous les services de review.
 
@@ -94,19 +95,19 @@ make review-test
 Démarre la `db-test` de review (port hôte `12345`), la migre et la seed, puis lance les tests unitaires et les tests e2e dans le conteneur `koudmain-review-backend`. La stack de review doit tourner (`make review-backend`).
 N'utilise **pas** `npm run test` / `npm run test:e2e` du backend : ils visent ta stack habituelle.
 
-### 4. Mettre à jour après de nouveaux commits sur la PR
+### 3. Mettre à jour après de nouveaux commits sur la PR
+
+Relance la même commande : elle récupère les nouveaux commits et reconstruit les images.
 
 ```bash
-git -C ../review/Koudmain-backend fetch
-git -C ../review/Koudmain-backend checkout --detach origin/<branche-de-la-PR>
-make review-backend    # rebuild + redémarrage
+make review-backend    # sync des worktrees + rebuild + redémarrage
 make review-migrate    # si la PR ajoute des migrations
 ```
 
-### 5. Nettoyer
+### 4. Nettoyer
 
 - `make review-down` arrête la stack de review et garde sa DB pour la prochaine review.
-- Pour repartir d'une DB vide : `CONTAINER_PREFIX=koudmain-review docker compose -p koudmain-review --env-file .env --env-file .env.review down -v`.
+- `make review-reset` arrête la stack de review et supprime ses données (DB, DB de test, Redis), pour repartir d'une base propre. Les données de ta stack habituelle ne sont pas touchées.
 - Pour supprimer un worktree : les conteneurs y ont créé des fichiers appartenant à root (`node_modules`, `dist`, `.expo`…), donc `git worktree remove` échoue. Supprime le dossier puis fais oublier le worktree à git :
 
   ```bash
