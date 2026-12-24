@@ -63,6 +63,7 @@ help:
 	@echo "  ${GREEN}review-test${RESET}            Run backend unit + e2e tests (starts db-test)"
 	@echo "  ${GREEN}review-logs${RESET}            Follow logs of every review service"
 	@echo "  ${GREEN}review-down${RESET}            Stop the review stack (its DB is kept)"
+	@echo "  ${GREEN}review-reset${RESET}           Stop the review stack and delete its DB, test DB and redis data"
 	@echo ""
 	@echo "${BLUE}Logs (Specific):${RESET}"
 	@echo "  ${YELLOW}logs-backend, logs-web, logs-mobile, logs-db, logs-redis...${RESET}"
@@ -215,6 +216,17 @@ review-logs-mobile-worker:
 review-down:
 	$(REVIEW_DC) down
 
+# Only the review project's volumes (koudmain-review_*): the usual stack's data is not touched
+review-reset:
+	@echo "${YELLOW}WARNING: This will DELETE the review stack's database, test database and redis data.${RESET}"
+	@read -p "Are you sure you want to proceed? [y/N] " ans; \
+	if [ "$$ans" = "y" ] || [ "$$ans" = "Y" ]; then \
+		$(REVIEW_DC) down -v --remove-orphans; \
+		echo "${GREEN}Review stack reset: run make review-backend, review-migrate and review-seed to start again.${RESET}"; \
+	else \
+		echo "${BLUE}Operation cancelled.${RESET}"; \
+	fi
+
 
 
 # --- Database Management ---
@@ -229,4 +241,4 @@ db-reset:
 		echo "${BLUE}Operation cancelled.${RESET}"; \
 	fi
 
-.PHONY: help all up down build logs backend web mobile db_test logs-db logs-redis pull-all main-all db-reset review-backend review-web review-mobile review-mobile-worker review-mobile-employer review-sync review-migrate review-seed review-test review-logs review-logs-mobile-employer review-logs-mobile-worker review-down
+.PHONY: help all up down build logs backend web mobile db_test logs-db logs-redis pull-all main-all db-reset review-backend review-web review-mobile review-mobile-worker review-mobile-employer review-sync review-migrate review-seed review-test review-logs review-logs-mobile-employer review-logs-mobile-worker review-down review-reset
